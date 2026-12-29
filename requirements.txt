@@ -1,0 +1,7 @@
+numpy
+opencv-python-headless
+pandas
+pillow
+scikit-image
+torch
+torchvision

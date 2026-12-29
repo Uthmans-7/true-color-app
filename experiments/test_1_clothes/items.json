@@ -1,0 +1,76 @@
+{
+  "black": [
+    "test/pants/53a11bca-e1d7-45a3-8ab0-a17cab3062d1.jpg",
+    "train/pants/2e6adbec-b34f-4c40-b59a-cafc84658797.jpg",
+    "test/outwear/efbc5815-d1d4-4d85-8df2-9d9caae4300b.jpg",
+    "test/outwear/66d29c71-268b-45b8-9ee9-67b280d5f52e.jpg"
+  ],
+  "navy": [
+    "train/pants/17936ba2-937a-46d8-afa0-0750abdb3200.jpg",
+    "train/t-shirt/eb56158d-dc68-4d2f-bff1-96ddb8a92b4f.jpg",
+    "test/longsleeve/28fc3fad-5363-4c70-9c5d-ee739d2e21a8.jpg",
+    "train/pants/c4b9d4f5-2a30-481a-8cb5-51ae0fd189de.jpg"
+  ],
+  "blue": [
+    "train/longsleeve/eba68a9a-e456-45ea-bb58-e1d996367f64.jpg",
+    "train/t-shirt/773cca6b-e062-42c9-90e4-53e7f3ff9697.jpg",
+    "train/t-shirt/39f48611-8f45-4c3d-956f-03490892aaa9.jpg",
+    "train/shirt/1ae0fc32-65dc-4373-9550-6b74732bf72e.jpg"
+  ],
+  "red": [
+    "test/longsleeve/a16d135e-9907-471b-9e5c-ac46a006764e.jpg",
+    "train/t-shirt/7d2cef93-2a52-4462-9b3c-4571c7cf3e0a.jpg",
+    "train/t-shirt/74185c7d-a597-411e-925e-79eccb61676e.jpg",
+    "validation/shorts/0fc5edba-525c-4234-935f-af55b39530dc.jpg"
+  ],
+  "pink": [
+    "train/longsleeve/2a2e7f21-0d3d-4730-8e42-45dfc0489c4b.jpg",
+    "train/dress/bfdbd44b-b3da-4174-bbda-e267fc0b0da2.jpg",
+    "train/outwear/f061dc7c-8582-4234-b0b6-bb2bc20d6e43.jpg"
+  ],
+  "maroon": [
+    "test/pants/241836fb-0adb-402a-8417-9825051f8912.jpg",
+    "train/shorts/1b9a7610-e6d9-4bb8-ace9-ed4870ae0d5b.jpg",
+    "validation/pants/e73c67c9-50cb-4e1e-82b1-1ff6e78b2846.jpg"
+  ],
+  "purple": [
+    "train/t-shirt/909a99a7-1119-4a76-a33c-fc7932e1d6f3.jpg",
+    "train/outwear/6b519a8a-4755-455f-adc7-8b9f10286636.jpg",
+    "train/t-shirt/c0fc8701-925e-4c63-b45e-cd9bb0fcf2ab.jpg"
+  ],
+  "olive": [
+    "train/outwear/a8f68926-3732-4af2-a44e-e90da223bdd6.jpg",
+    "train/shorts/fe8bed30-bbb8-40e7-8ad5-98e603af66eb.jpg",
+    "validation/outwear/42518e91-c969-49f5-ac68-dfe394d7451e.jpg"
+  ],
+  "green": [
+    "train/pants/582085ca-c94b-43af-b675-108ceeb97db6.jpg",
+    "train/pants/2ef038be-5743-46fe-afa3-cfefec5fbf35.jpg",
+    "train/pants/41cfafee-f6cd-4061-852c-9cb236ea9d26.jpg",
+    "train/longsleeve/107dd572-7136-4eac-a255-1883467e6a62.jpg"
+  ],
+  "yellow": [
+    "test/longsleeve/368ef683-0c8c-4ba1-a73b-d784b851165a.jpg",
+    "test/pants/52f73c9e-93da-47ae-bf67-f0e7b8216fe1.jpg",
+    "train/t-shirt/1d91c19f-0cf1-4a4c-bf39-2a0133757a21.jpg"
+  ],
+  "beige": [
+    "train/shorts/6afd5c40-28fd-4673-b87e-dd03e9411979.jpg",
+    "test/pants/a3e47bc3-ba2d-480d-a2bd-1c9d2c96abd8.jpg",
+    "train/shorts/9e6fb1c3-a167-4374-a1b7-4e6cb14ce8a6.jpg"
+  ],
+  "brown": [
+    "test/longsleeve/3132e018-4cc7-4767-a2b6-0ac61321809a.jpg",
+    "test/longsleeve/6e4581ed-c575-4d31-8aa4-9814bd6672a3.jpg",
+    "test/shoes/73c325ed-47ba-4df3-9b04-d8acab202244.jpg"
+  ],
+  "white": [
+    "train/t-shirt/10e7ed9b-3700-417a-a085-f31eaad50c0c.jpg",
+    "validation/t-shirt/0acef3a8-51f3-42ce-8842-10e4898c0a0f.jpg"
+  ],
+  "grey": [
+    "train/dress/99f5d28d-765f-4b2f-8e83-1feba2166a6b.jpg",
+    "train/pants/c4f11a12-2fcd-4268-8045-5a00aec7e656.jpg",
+    "test/pants/60a480db-8685-4988-8ee2-31f2b83d07ff.jpg"
+  ]
+}
