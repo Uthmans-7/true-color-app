@@ -5,6 +5,11 @@
 <title>True Color</title>
 <meta name="claude:search" content="A phone app that brings the color of a clothing photo closer to the real item. You take or choose a photo, it removes the tint of the light, and you can compare before and after, pick from six versions, and save the result. Plain grey screens with one large photo. Also: photo color fixer, white balance app.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Fix the color of a clothing photo before you send it.">
+<meta property="og:title" content="True Color">
+<meta property="og:description" content="Fix the color of a clothing photo before you send it.">
+<meta property="og:image" content="https://uthmans-7.github.io/true-color/preview.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161616'/%3E%3Cpath d='M16 6a10 10 0 0 0 0 20z' fill='%23d9a441'/%3E%3Cpath d='M16 6a10 10 0 0 1 0 20z' fill='%232f62a8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <style>
 /* Surfaces are neutral grey on purpose: colored ones would change how the photo looks. */
@@ -38,6 +43,9 @@ button:focus-visible,.file:focus-within,.compare:focus-within,canvas:focus-visib
 .six button{display:block;padding:0;border:0;border-radius:6px;overflow:hidden;background:none}
 .six canvas{display:block;width:100%;aspect-ratio:1}
 .six span{display:block;font-size:15px;min-height:24px;padding-top:4px;color:var(--soft)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.three a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:500;text-align:center}
+.three a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #spot{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:16px;cursor:crosshair}
 </style>
 <main>
@@ -60,11 +68,17 @@ button:focus-visible,.file:focus-within,.compare:focus-within,canvas:focus-visib
     <div class="compare" data-for="photo"></div>
     <p id="close" class="warn" hidden>The item seems to fill the photo, so the color was not changed. Take it again with some background, or tap Not right? to choose a version.</p>
     <div class="acts">
+      <button class="go wide" id="share" hidden>Share photo</button>
       <button class="go wide" id="save">Save photo</button>
       <button id="wrong">Not right?</button>
       <button id="again">New photo</button>
     </div>
     <p id="saved" class="soft" role="status"></p>
+    <div id="opinion">
+      <p>Is it closer to the real item now?</p>
+      <div class="three" id="answers"></div>
+      <p class="soft">This opens WhatsApp with a short message. Send it to the person who gave you this link.</p>
+    </div>
   </section>
 
   <section id="choose" hidden>
@@ -147,7 +161,8 @@ async function result() {
   $('title').textContent = photo.version === 'original' ? 'Original kept' : photo.version === 'classic' ? 'Color fixed' : 'Your pick';
   $('saved').textContent = ''; $('close').hidden = !(photo.close && photo.version === 'original');
   compare('photo', copy(photo.view), await converted(photo.view, photo.version, photo.gains), photo.version === 'original' ? 'Not changed' : 'Fixed');
-  show('result');
+  opinions(); show('result');
+  if (canShare) setTimeout(() => { if (photo) finished() }, 300);
 }
 async function choose() {
   const {view, spot, gains} = photo, side = Math.round(CROP * Math.min(view.width, view.height));
@@ -166,21 +181,57 @@ function find() {
   const c = $('spot'); c.width = photo.view.width; c.height = photo.view.height; pen(c).drawImage(photo.view, 0, 0); show('find');
   c.onclick = e => { const b = c.getBoundingClientRect(); photo.spot = [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; choose() };
 }
-async function save() {
-  const button = $('save'), note = text => { $('saved').textContent = text };
+const note = text => { $('saved').textContent = text };
+/* The finished file is made once and kept, because phones allow sharing only right after a tap. */
+function finished() {
+  const current = photo;
+  if (current.file?.version !== current.version) {
+    const task = {version: current.version, step: 0};
+    task.ready = converted(current.full, current.version, current.gains, p => { task.step = Math.min(100, Math.round(p * 100)) })
+      .then(c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('empty')), 'image/jpeg', .93)))
+      .then(blob => { task.done = new File([blob], 'true-color-photo.jpg', {type: 'image/jpeg'}); return task.done });
+    task.ready.catch(() => { if (current.file === task) current.file = null });
+    current.file = task;
+  }
+  return current.file;
+}
+async function waitFor(button, label) {
+  const task = finished(); if (task.done) return task.done;
   button.disabled = true;
+  const timer = setInterval(() => { button.textContent = `Preparing ${task.step}%` }, 120);
+  try { return await task.ready } finally { clearInterval(timer); button.disabled = false; button.textContent = label }
+}
+async function save() {
   try {
-    const done = await converted(photo.full, photo.version, photo.gains, p => { button.textContent = `Preparing ${Math.min(100, Math.round(p * 100))}%` });
-    const blob = await new Promise((ok, no) => done.toBlob(b => b ? ok(b) : no(new Error('empty')), 'image/jpeg', .93));
-    const filename = 'true-color-photo.jpg';
-    if (downloads) await downloads.save({filename, data: blob});
+    const file = await waitFor($('save'), 'Save photo');
+    if (downloads) await downloads.save({filename: file.name, data: file});
     else {
-      const url = URL.createObjectURL(blob), a = Object.assign(document.createElement('a'), {href: url, download: filename});
-      a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const url = URL.createObjectURL(file);
+      Object.assign(document.createElement('a'), {href: url, download: file.name}).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
-    note('Saved. Open WhatsApp and send it from your gallery or downloads.');
+    note('Saved. You can send it from your gallery or downloads.');
   } catch { note('The photo was not saved. Tap Save photo to try again.') }
-  finally { button.disabled = false; button.textContent = 'Save photo' }
+}
+async function share() {
+  try { await navigator.share({files: [await waitFor($('share'), 'Share photo')]}); note('') }
+  catch (e) {
+    if (e.name === 'NotAllowedError') note('Your photo is ready. Tap Share photo again.');
+    else if (e.name !== 'AbortError') note('Sharing did not work. Use Save photo instead.');
+  }
+}
+const inClaude = !!window.claude;
+const canShare = !inClaude && !!navigator.canShare?.({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]});
+$('share').hidden = !canShare; $('share').onclick = share;
+if (canShare) $('save').classList.remove('go');
+$('opinion').hidden = inClaude;
+const ANSWERS = {Closer: 'closer to the real item', Same: 'no real change', Worse: 'worse than before'};
+function opinions() {
+  const used = {original: 'original kept', classic: 'automatic fix'}[photo.version] || 'version I picked: ' + photo.version;
+  $('answers').replaceChildren(...Object.entries(ANSWERS).map(([text, meaning]) => Object.assign(document.createElement('a'), {
+    textContent: text, target: '_blank', rel: 'noopener',
+    href: 'https://wa.me/?text=' + encodeURIComponent(`True Color: ${meaning} (${used}). My item and light: `),
+  })));
 }
 
 for (const id of ['camera', 'gallery']) $(id).onchange = e => { start(e.target.files[0]); e.target.value = '' };

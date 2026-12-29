@@ -7,6 +7,7 @@ real item before you share it.
 6 versions of the photo, and they tap the one that matches best.
 
 **Status:** first working version, on the branch `version-1`. Not yet tested by real users.
+Public copy of the app: https://uthmans-7.github.io/true-color/
 
 ## Version 1
 
@@ -15,7 +16,8 @@ real item before you share it.
 3. Drag to compare before and after
 4. **Not right?** opens 6 versions, and you tap the one closest to the real item
 5. **Wrong item?** lets you tap your item if another one is in the middle
-6. Save the photo, then send it
+6. Share or save the photo
+7. Friends can send back an opinion (closer, same or worse) through WhatsApp
 
 Picking is optional because the [Test 2 rehearsal](experiments/test_2_real_light/rehearsal.md)
 showed that picking under yellow light can undo the automatic fix. The real Test 2 may
