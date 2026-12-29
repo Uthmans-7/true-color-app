@@ -47,9 +47,15 @@ def shades_of_gray(photo_bgr: ByteImage, power: float = 6.0) -> FloatImage:
     return linear_to_srgb(np.clip(linear * gains, 0, 1))
 
 
-def shift_lab(image: FloatImage, yellow_blue: float) -> FloatImage:
-    """Shift an image toward yellow (positive) or blue (negative)."""
+def shift_lab(
+    image: FloatImage, yellow_blue: float, green_pink: float = 0.0
+) -> FloatImage:
+    """Shift toward yellow or blue, and toward pink or green.
+
+    Positive values mean yellow and pink. Negative values mean blue and green.
+    """
     lab = rgb2lab(image)
+    lab[..., 1] += green_pink
     lab[..., 2] += yellow_blue
     return np.clip(lab2rgb(lab), 0, 1)
 

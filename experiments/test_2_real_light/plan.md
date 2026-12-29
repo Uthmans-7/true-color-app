@@ -1,6 +1,6 @@
 # Test 2: Real Light, Real Person
 
-**Status:** planned, not started
+**Status:** page built and checked, [computer rehearsal](rehearsal.md) done, real test waiting
 
 ## Question
 
@@ -12,31 +12,34 @@ In a yellow-lit shop the real shirt also looks yellowish. The user may then pick
 yellowish version, and the friend gets a yellowish photo. Test 1 could not show this,
 because its simulated user always knew the true color.
 
-## What is needed
+## The test page
 
-A small test page that opens on a phone:
+`page/index.html` opens on a phone. In each light the person:
 
-- Add a photo and see 6 versions
-- Tap the closest one
-- Save which version was picked, and in which light
+1. Matches a white area on the screen to real white paper
+2. Picks from 6 plain versions
+3. Picks again from the same 6, tinted like the paper in that room
 
-It starts with the classic fix and blends of it, without DeepWB, so photos can stay on
-the phone. This means its 6 versions are not the same 6 as in Test 1.
+The 6 are: original, halfway, classic, bluer, yellower and pinker. They are shown in random
+order without names. Photos stay on the phone. Only colors and picks are saved.
 
 ## Steps
 
 Use 3 items: one dark, one bright, one light-colored.
 
 1. Take a photo under a yellow bulb, with some background around the item.
-2. Pick the closest version while still under the bulb.
-3. Take the item to a window and pick again with the same photo.
-4. Keep the phone the same: night mode off, same brightness.
+2. Do both picks while still under the bulb.
+3. Take the item to a window and do both picks again with the same photo.
+
+The second pick at the window is used as the true color, because the light is close to
+daylight and the paper step removes most of the screen's own tint.
 
 ## How to read the result
 
 | Result | Next step |
 |---|---|
-| Both picks are the same or close | Finish version 1 |
-| The picks are very different | Change the design before building more |
+| Difference up to 3 | Close. Picking in a shop is safe |
+| Between 3 and 6 | A bit different. Guide the user more |
+| More than 6 | Very different. Under yellow light, trust the automatic fix |
 
 Three items cannot prove the idea. They only show whether this problem is big or small.

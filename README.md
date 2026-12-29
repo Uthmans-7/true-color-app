@@ -18,7 +18,7 @@ A "wrong shirt?" button covers photos where another item is in the middle.
 | Test | Question | Result |
 |---|---|---|
 | [Test 1](experiments/test_1_clothes/report.md) | Which fix works on clothes? | No single fix is reliable. Picking from 6 mixed versions cut the color error from 10.0 to 4.8 (simulated light and picks) |
-| Test 2 | Do people pick the same version under a yellow bulb and near a window? | Next, on the branch `test-2-real-light` |
+| Test 2 | Do people pick the same version under a yellow bulb and near a window? | [Rehearsal](experiments/test_2_real_light/rehearsal.md) says no: picking under a bulb can undo the automatic fix. The [real test](experiments/test_2_real_light/plan.md) is next |
 
 ## Folders
 
