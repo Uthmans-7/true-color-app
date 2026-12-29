@@ -6,12 +6,42 @@ real item before you share it.
 **The idea:** the person taking the photo has the real item in front of them. The app shows
 6 versions of the photo, and they tap the one that matches best.
 
-**Status:** research stage. There is no app yet.
+**Status:** first working version, on the branch `version-1`. Not yet tested by real users.
 
 ## Version 1
 
-Take a photo → automatic fix → 6 versions → tap the closest → share.
-A "wrong shirt?" button covers photos where another item is in the middle.
+1. Take a photo or choose one
+2. The app fixes the color by itself
+3. Drag to compare before and after
+4. **Not right?** opens 6 versions, and you tap the one closest to the real item
+5. **Wrong item?** lets you tap your item if another one is in the middle
+6. Save the photo, then send it
+
+Picking is optional because the [Test 2 rehearsal](experiments/test_2_real_light/rehearsal.md)
+showed that picking under yellow light can undo the automatic fix. The real Test 2 may
+change this.
+
+If the item fills the whole photo, the app keeps the original color and says why. On the
+Test 1 photos this check caught about 70% of close-ups, with about 10% false alarms.
+
+### Run it
+
+The app is plain HTML and JavaScript. Photos are processed in the browser and never uploaded.
+
+```bash
+python -m http.server 8000 --directory app
+```
+
+Then open http://localhost:8000.
+
+### Check the color math
+
+```bash
+pip install pytest
+python -m pytest tests
+```
+
+This needs Node. It checks that the app and the Python code give the same colors.
 
 ## What we know so far
 
@@ -22,10 +52,12 @@ A "wrong shirt?" button covers photos where another item is in the middle.
 
 ## Folders
 
+- `app/`: version 1 of the app
 - `docs/`: the discussion, decisions and first R&D report
 - `truecolor/`: shared color code
 - `experiments/`: one folder per test, with its code and report
 - `scripts/`: downloads the research code and photos
+- `tests/`: automatic checks
 
 ## Run Test 1
 
@@ -44,6 +76,8 @@ The research code and photos are downloaded, not stored here.
 
 - WB_sRGB and Deep White-Balance Editing: CC BY-NC-SA 4.0, **non-commercial only**
 - WB color augmenter: MIT
-- Clothes photos: CC0
+- Clothes photos: CC0. `app/sample.jpg` is one of them, with yellow light added
+
+The app itself uses none of the non-commercial code. Only the experiments do.
 
 If this project ever earns money, the non-commercial parts must be replaced or licensed.
