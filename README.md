@@ -7,7 +7,7 @@ real item before you share it.
 6 versions of the photo, and they tap the one that matches best.
 
 **Status:** first working version, on the branch `version-1`. Not yet tested by real users.
-Public copy of the app: https://uthmans-7.github.io/true-color/
+Public copy of the app: https://uthmans-7.github.io/true-color-app/
 
 ## Version 1
 
