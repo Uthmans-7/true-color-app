@@ -17,7 +17,7 @@ Public copy of the app: https://uthmans-7.github.io/true-color-app/
 4. **Not right?** opens 6 versions, and you tap the one closest to the real item
 5. **Wrong item?** lets you tap your item if another one is in the middle
 6. Share or save the photo
-7. Friends can send back an opinion (closer, same or worse) through WhatsApp
+7. Friends can say with one tap if the color is closer, the same or worse
 
 Picking is optional because the [Test 2 rehearsal](experiments/test_2_real_light/rehearsal.md)
 showed that picking under yellow light can undo the automatic fix. The real Test 2 may
@@ -29,12 +29,20 @@ Test 1 photos this check caught about 70% of close-ups, with about 10% false ala
 ### Run it
 
 The app is plain HTML and JavaScript. Photos are processed in the browser and never uploaded.
+Answers are saved only in the Vercel version, because they need the small function in `app/api/`.
 
 ```bash
 python -m http.server 8000 --directory app
 ```
 
 Then open http://localhost:8000.
+
+### What the Vercel version saves
+
+Phone model, browser, screen size, time, the version picked, the opinion, and the screen mode
+(Vivid, Natural or not sure). It does not save photos, names, phone numbers or IP addresses.
+The function `app/api/event.mjs` writes to a Postgres database (Neon) with a role that can add
+rows but not read them. It needs one setting: `DATABASE_URL`.
 
 ### Check the color math
 

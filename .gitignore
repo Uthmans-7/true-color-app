@@ -6,3 +6,5 @@ third_party/
 data/
 results/
 .DS_Store
+node_modules/
+.vercel/

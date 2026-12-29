@@ -8,7 +8,7 @@
 <meta name="description" content="Fix the color of a clothing photo before you send it.">
 <meta property="og:title" content="True Color">
 <meta property="og:description" content="Fix the color of a clothing photo before you send it.">
-<meta property="og:image" content="https://uthmans-7.github.io/true-color-app/preview.jpg">
+<meta property="og:image" content="https://true-color-app.vercel.app/preview.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161616'/%3E%3Cpath d='M16 6a10 10 0 0 0 0 20z' fill='%23d9a441'/%3E%3Cpath d='M16 6a10 10 0 0 1 0 20z' fill='%232f62a8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <style>
@@ -44,8 +44,8 @@ button:focus-visible,.file:focus-within,.compare:focus-within,canvas:focus-visib
 .six canvas{display:block;width:100%;aspect-ratio:1}
 .six span{display:block;font-size:15px;min-height:24px;padding-top:4px;color:var(--soft)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
-.three a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:500;text-align:center}
-.three a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.three button{min-height:48px;padding:8px}
+.three button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #spot{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:16px;cursor:crosshair}
 </style>
 <main>
@@ -60,7 +60,7 @@ button:focus-visible,.file:focus-within,.compare:focus-within,canvas:focus-visib
       <label class="file wide">Choose from gallery<input class="pick" id="gallery" type="file" accept="image/*"></label>
     </div>
     <p>Keep some wall, floor or table around the item, and turn filters off.</p>
-    <p class="soft">Your photo stays on this device.</p>
+    <p class="soft">Your photo stays on this device. To improve the app, we save your phone model, browser, screen size, the time and your answers. No name or number.</p>
   </section>
 
   <section id="result" hidden>
@@ -77,7 +77,11 @@ button:focus-visible,.file:focus-within,.compare:focus-within,canvas:focus-visib
     <div id="opinion">
       <p>Is it closer to the real item now?</p>
       <div class="three" id="answers"></div>
-      <p class="soft">This opens WhatsApp with a short message. Send it to the person who gave you this link.</p>
+      <p id="thanks" class="soft" role="status"></p>
+      <div id="mode" hidden>
+        <p>Is your screen set to Vivid or Natural? You can check in Settings, under Display.</p>
+        <div class="three" id="modes"></div>
+      </div>
     </div>
   </section>
 
@@ -173,7 +177,7 @@ async function choose() {
     const b = document.createElement('button'), text = document.createElement('span');
     text.textContent = LABELS[name] || ''; b.id = 'v-' + name; b.setAttribute('aria-label', LABELS[name] || name);
     b.append(await converted(crop, name, gains), text);
-    b.onclick = () => { photo.version = name; result() }; return b;
+    b.onclick = () => { photo.version = name; record({kind: 'pick', version: name}); result() }; return b;
   }));
   $('six').replaceChildren(...tiles); show('choose');
 }
@@ -225,14 +229,59 @@ const canShare = !inClaude && !!navigator.canShare?.({files: [new File(['x'], 'x
 $('share').hidden = !canShare; $('share').onclick = share;
 if (canShare) $('save').classList.remove('go');
 $('opinion').hidden = inClaude;
-const ANSWERS = {Closer: 'closer to the real item', Same: 'no real change', Worse: 'worse than before'};
-function opinions() {
-  const used = {original: 'original kept', classic: 'automatic fix'}[photo.version] || 'version I picked: ' + photo.version;
-  $('answers').replaceChildren(...Object.entries(ANSWERS).map(([text, meaning]) => Object.assign(document.createElement('a'), {
-    textContent: text, target: '_blank', rel: 'noopener',
-    href: 'https://wa.me/?text=' + encodeURIComponent(`True Color: ${meaning} (${used}). My item and light: `),
-  })));
+/* Anonymous: the visit number is new each time the page opens and is not kept on the phone. */
+const visit = crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
+async function phoneModel() {
+  const hints = await navigator.userAgentData?.getHighEntropyValues?.(['model']).catch(() => null);
+  if (hints?.model) return hints.model;
+  const ua = navigator.userAgent, apple = ua.match(/iPhone|iPad/);
+  if (apple) return apple[0];
+  const name = ua.match(/Android [\d.]+; ([^;)]+)/)?.[1].replace(/ Build\/.*/, '').trim();
+  return name && !['K', 'Mobile', 'Tablet'].includes(name) ? name : ua.includes('Android') ? 'Android' : 'Computer';
 }
+function browserName() {
+  const ua = navigator.userAgent;
+  for (const [key, name] of [['SamsungBrowser', 'Samsung Internet'], ['EdgA?', 'Edge'], ['OPR', 'Opera'], ['Firefox', 'Firefox'], ['FxiOS', 'Firefox'], ['CriOS', 'Chrome'], ['Chrome', 'Chrome'], ['Version', 'Safari']]) {
+    const found = ua.match(new RegExp(key + '/(\\d+)')); if (found) return `${name} ${found[1]}`;
+  }
+  return 'Other';
+}
+const phone = phoneModel().then(model => ({model, browser: browserName(), screen_size: `${screen.width}x${screen.height}`}));
+async function record(event) {
+  if (inClaude) return false;
+  try {
+    const answer = await fetch('/api/event', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({visit, ...await phone, ...event})});
+    return answer.ok;
+  } catch { return false }
+}
+let modeAnswered = false;
+function choices(box, names, onPick) {
+  box.replaceChildren(...names.map(text => {
+    const b = Object.assign(document.createElement('button'), {textContent: text, type: 'button'});
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = async () => {
+      const all = [...box.children]; all.forEach(x => { x.disabled = true });
+      const ok = await onPick(text.toLowerCase());
+      all.forEach(x => { x.disabled = ok; x.setAttribute('aria-pressed', ok && x === b) });
+      if (!ok) $('thanks').textContent = 'Your answer was not saved. Check your internet and tap again.';
+    };
+    return b;
+  }));
+}
+function opinions() {
+  $('thanks').textContent = ''; $('mode').hidden = true;
+  choices($('answers'), ['Closer', 'Same', 'Worse'], async opinion => {
+    const ok = await record({kind: 'opinion', opinion, version: photo.version});
+    if (ok) { $('thanks').textContent = modeAnswered ? 'Saved. Thank you.' : 'Saved. One last question:'; $('mode').hidden = modeAnswered }
+    return ok;
+  });
+  choices($('modes'), ['Vivid', 'Natural', 'Not sure'], async screen_mode => {
+    const ok = await record({kind: 'screen', screen_mode});
+    if (ok) { modeAnswered = true; $('thanks').textContent = 'Saved. Thank you.' }
+    return ok;
+  });
+}
+record({kind: 'visit'});
 
 for (const id of ['camera', 'gallery']) $(id).onchange = e => { start(e.target.files[0]); e.target.value = '' };
 $('again').onclick = () => show('home'); $('wrong').onclick = choose; $('save').onclick = save;
