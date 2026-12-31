@@ -110,6 +110,7 @@ let downloads = null;
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const pen = c => c.getContext('2d', {willReadFrequently: true});
+const lightOf = source => { const c = resized(source, LIGHT_SIZE); return T.lightGains(pixels(c).data, c.width) };
 const pixels = c => pen(c).getImageData(0, 0, c.width, c.height);
 const pause = () => new Promise(r => setTimeout(r));
 function resized(source, max) {
@@ -151,7 +152,7 @@ async function start(file) {
   try {
     const full = resized(await open(url), SAVE_SIZE), view = resized(full, VIEW_SIZE), tiny = canvas(48, 48);
     pen(tiny).drawImage(resized(full, 200), 0, 0, 48, 48);
-    photo = {full, view, gains: T.lightGains(pixels(resized(full, LIGHT_SIZE)).data), version: 'classic', spot: [.5, .5]};
+    photo = {full, view, gains: lightOf(full), version: 'classic', spot: [.5, .5]};
     /* Without background the fix often ruins a good color, so keep the original. */
     photo.close = T.backgroundShare(pixels(tiny).data, 48) < .3;
     if (photo.close) photo.version = 'original';
@@ -288,7 +289,7 @@ $('again').onclick = () => show('home'); $('wrong').onclick = choose; $('save').
 $('back').onclick = () => show('result'); $('item').onclick = find; $('cancel').onclick = () => show('choose');
 window.claude?.use?.('downloads').then(d => { downloads = d }).catch(() => {});
 open('sample.jpg').then(async image => {
-  const c = resized(image, VIEW_SIZE); compare('sample', c, await converted(c, 'classic', T.lightGains(pixels(resized(c, LIGHT_SIZE)).data)));
+  const c = resized(image, VIEW_SIZE); compare('sample', c, await converted(c, 'classic', lightOf(c)));
 }).catch(() => {});
 }
 </script>

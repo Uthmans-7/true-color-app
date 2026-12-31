@@ -13,6 +13,8 @@ FloatImage = NDArray[np.floating]
 ByteImage = NDArray[np.uint8]
 
 CLIPPED_LEVEL = 250
+ITEM_DISTANCE = 10.0
+MIN_REST = 0.08
 
 
 def srgb_to_linear(image: FloatImage) -> FloatImage:
@@ -45,6 +47,41 @@ def shades_of_gray(photo_bgr: ByteImage, power: float = 6.0) -> FloatImage:
         return photo_bgr[..., ::-1] / 255.0
     gains = light.mean() / light
     return linear_to_srgb(np.clip(linear * gains, 0, 1))
+
+
+def light_gains(photo: FloatImage) -> NDArray[np.floating]:
+    """Return the red, green and blue correction that the app uses.
+
+    The light is estimated with and without the item in the middle, and the smaller
+    correction wins. Overexposed pixels count. ``shades_of_gray`` is the older method,
+    kept so that Test 1 gives the same results.
+    """
+    lab = rgb2lab(photo)
+    height, width = photo.shape[:2]
+    item = np.sort(
+        lab[
+            int(np.ceil(0.36 * height)) : int(np.ceil(0.64 * height)),
+            int(np.ceil(0.36 * width)) : int(np.ceil(0.64 * width)),
+        ].reshape(-1, 3),
+        axis=0,
+    )
+    item = item[len(item) // 2]
+    difference = np.abs(lab - item)
+    distance = np.hypot(difference[..., 1], difference[..., 2])
+    rest = distance + 0.35 * difference[..., 0] > ITEM_DISTANCE
+    if rest.mean() < MIN_REST:
+        return np.ones(3)
+    powers = srgb_to_linear(photo) ** 6
+    options = []
+    for pixels in (powers.reshape(-1, 3), powers[rest]):
+        light = pixels.sum(axis=0) ** (1 / 6)
+        options.append(light.mean() / light if (light > 0).all() else np.ones(3))
+    return min(options, key=lambda gains: np.log(gains.max() / gains.min()))
+
+
+def apply_gains(photo: FloatImage, gains: NDArray[np.floating]) -> FloatImage:
+    """Multiply each channel in linear light."""
+    return linear_to_srgb(np.clip(srgb_to_linear(photo) * gains, 0, 1))
 
 
 def shift_lab(

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from skimage.color import deltaE_ciede2000
 
-from truecolor.color import shades_of_gray
+from truecolor.color import apply_gains, light_gains
 from truecolor.versions import classic_versions
 
 COLOR_JS = Path(__file__).resolve().parents[1] / "app" / "color.js"
@@ -18,7 +18,7 @@ COLOR_JS = Path(__file__).resolve().parents[1] / "app" / "color.js"
 SCRIPT = """
 const {TrueColor: T} = require(process.argv[1]);
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const gains = T.lightGains(input.photo);
+const gains = T.lightGains(input.photo, input.width);
 const versions = {};
 for (const name of T.VERSIONS) {
   const data = Uint8ClampedArray.from(input.photo);
@@ -50,6 +50,7 @@ def from_js(colors: dict[str, np.ndarray]) -> dict:
     rgba = np.column_stack([rgb, np.full(len(rgb), 255)])
     payload = {
         "photo": rgba.ravel().tolist(),
+        "width": colors["photo_bgr"].shape[1],
         "first": colors["first"].tolist(),
         "second": colors["second"].tolist(),
     }
@@ -71,7 +72,9 @@ def test_versions_match(
 ) -> None:
     """Every version matches Python to within one 8-bit step."""
     photo = colors["photo_bgr"]
-    python = classic_versions(photo[..., ::-1] / 255.0, shades_of_gray(photo))[name]
+    original = photo[..., ::-1] / 255.0
+    fixed = apply_gains(original, light_gains(original))
+    python = classic_versions(original, fixed)[name]
     app = np.array(from_js["versions"][name]).reshape(-1, 4)[:, :3]
     assert np.abs(app - np.clip(python, 0, 1).reshape(-1, 3) * 255).max() <= 1.0
 
@@ -80,3 +83,35 @@ def test_color_difference_matches(colors: dict[str, np.ndarray], from_js: dict) 
     """The color difference formula matches scikit-image."""
     expected = deltaE_ciede2000(colors["first"], colors["second"])
     np.testing.assert_allclose(from_js["deltaE"], expected, atol=1e-6)
+
+
+SHIRT_SCRIPT = """
+const {TrueColor: T} = require(process.argv[1]);
+const [shirt, wall] = JSON.parse(process.argv[2]);
+const size = 48;
+const photo = new Uint8ClampedArray(size * size * 4).fill(255);
+for (let y = 0; y < size; y++)
+  for (let x = 0; x < size; x++) {
+    const inside = x >= 12 && x < 36 && y >= 12 && y < 36;
+    photo.set(inside ? shirt : wall, 4 * (y * size + x));
+  }
+T.makeVersion('classic', T.lightGains(photo, size))(photo, 0, photo.length);
+const middle = 4 * (24 * size + 24);
+const lab = (rgb) => T.toLab(rgb.map((v) => v / 255));
+console.log(T.deltaE(lab(shirt), lab([...photo.slice(middle, middle + 3)])));
+"""
+
+
+@pytest.mark.parametrize("wall", [128, 200, 245, 249, 250, 251, 255])
+@pytest.mark.parametrize(
+    "shirt", [(184, 42, 53), (28, 46, 85), (222, 197, 164), (20, 90, 50)]
+)
+def test_neutral_wall_keeps_shirt_color(shirt: tuple[int, ...], wall: int) -> None:
+    """A shirt on a white or gray wall in good light must not change."""
+    done = subprocess.run(
+        ["node", "-e", SHIRT_SCRIPT, str(COLOR_JS), json.dumps([shirt, [wall] * 3])],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert float(done.stdout) < 1.0

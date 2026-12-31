@@ -8,7 +8,8 @@
 
   const VERSIONS = ['original', 'halfway', 'classic', 'bluer', 'yellower', 'pinker'];
   const SHIFT = 8;
-  const CLIPPED_LEVEL = 250;
+  const ITEM_DISTANCE = 10; // Lab distance that separates the item from the rest
+  const MIN_REST = 0.08; // below this share, there is no background to trust
   const TO_XYZ = [
     [0.412453, 0.35758, 0.180423],
     [0.212671, 0.71516, 0.072169],
@@ -43,19 +44,52 @@
     return multiply(FROM_XYZ, xyz).map((v) => clip(fromLinear(v)));
   }
 
-  /** Estimate the light with shades of gray (power 6) and return the fix. */
-  function lightGains(data) {
-    const sum = [0, 0, 0];
-    let count = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (Math.max(data[i], data[i + 1], data[i + 2]) >= CLIPPED_LEVEL) continue;
-      for (let c = 0; c < 3; c++) sum[c] += toLinear(data[i + c] / 255) ** 6;
-      count++;
-    }
-    if (!count || sum.some((v) => v <= 0)) return [1, 1, 1];
-    const light = sum.map((v) => (v / count) ** (1 / 6));
+  /** Correction for the light in some pixels: shades of gray, power 6. */
+  function gainsFrom(sum) {
+    if (sum.some((v) => v <= 0)) return [1, 1, 1];
+    const light = sum.map((v) => v ** (1 / 6));
     const mean = (light[0] + light[1] + light[2]) / 3;
     return light.map((v) => mean / v);
+  }
+
+  /** Estimate the light and return the fix.
+   * The item's own color can look like a tint, so the light is estimated twice, with
+   * and without the item, and the smaller correction wins. Overexposed pixels count:
+   * without them, a red shirt on white would be the only clue and would turn gray.
+   */
+  function lightGains(data, width) {
+    const height = data.length / 4 / width;
+    const item = itemColor(data, width, height);
+    const all = [0, 0, 0];
+    const rest = [0, 0, 0];
+    let restCount = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const color = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
+      const [L, a, b] = toLab(color);
+      const isRest =
+        Math.hypot(a - item[1], b - item[2]) + 0.35 * Math.abs(L - item[0]) > ITEM_DISTANCE;
+      if (isRest) restCount++;
+      for (let c = 0; c < 3; c++) {
+        const power = toLinear(color[c]) ** 6;
+        all[c] += power;
+        if (isRest) rest[c] += power;
+      }
+    }
+    if (restCount < MIN_REST * width * height) return [1, 1, 1];
+    const options = [gainsFrom(all), gainsFrom(rest)];
+    const strength = options.map((g) => Math.log(Math.max(...g) / Math.min(...g)));
+    return options[strength[0] <= strength[1] ? 0 : 1];
+  }
+
+  /** Median Lab color of the middle of the photo, where the item is expected. */
+  function itemColor(data, width, height) {
+    const labs = [];
+    for (let y = Math.ceil(height * 0.36); y < height * 0.64; y++)
+      for (let x = Math.ceil(width * 0.36); x < width * 0.64; x++) {
+        const i = 4 * (y * width + x);
+        labs.push(toLab([data[i] / 255, data[i + 1] / 255, data[i + 2] / 255]));
+      }
+    return [0, 1, 2].map((c) => labs.map((lab) => lab[c]).sort((p, q) => p - q)[labs.length >> 1]);
   }
 
   /** Return a function that changes RGBA bytes in place into one version. */
